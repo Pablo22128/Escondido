@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cuestionario</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f2f2f2;
+        }
+
+        #questionsContainer {
+            max-width: 800px;
+            margin: 20px auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .question {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        button {
+            display: block;
+            margin: 20px auto;
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        .correct {
+            color: rgb(248, 248, 248);
+            background: rgb(0, 255, 34);
+            padding: 2px 5px;
+            border-radius: 3px;
+        }
+
+        .incorrect {
+            color: rgba(15, 0, 0, 0.809);
+            background: #fa1010;
+            padding: 2px 5px;
+            border-radius: 3px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 10px;
+            font-family: monospace;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+            resize: vertical;
+        }
+
+        .feedback-codigo {
+            margin-top: 10px;
+            font-weight: bold;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+
+<div id="questionsContainer"></div>
+<button onclick="Corroborar()" id="btn">Corroborar respuestas</button>
+<h1 id="resultado" style="text-align: center;"></h1>
+
+<script>
+    let usuarios = [];
+    for(let i=0; i<1; i++) {
+        usuarios[i] = prompt("Ingrese apellido del integrante :");
+    }
+
+    const preguntas = [
+        // --- PREGUNTAS ORIGINALES (10) ---
+        {
+            tipo: "opciones",
+            pregunta: "JavaScript es:",
+            opciones: ["Un lenguaje de programación", "un lenguaje de programación tipado dinámicamente", "un lenguaje pra maquetar paginas web"],
+            respuestaCorrecta: "un lenguaje de programación tipado dinámicamente"
+        },
+        {
+            tipo: "opciones",
+            pregunta: "¿Qué devuelve el siguiente código? <br>console.log(a=5)",
+            opciones: ["int", "5", "Number"],
+            respuestaCorrecta: "5"
+        },
+        {
+            tipo: "opciones",
+            pregunta: "Indica el carácter utilizado para hacer comentario de una línea",
+            opciones: ["/", "/* */", "//"],
+            respuestaCorrecta: "//"
+        },
+        {
+            tipo: "opciones",
+            pregunta: "Convierte a número:",
+            opciones: ["alert", "prompt", "Number"],
+            respuestaCorrecta: "Number"
+        },
+        {
+            tipo: "opciones",
+            pregunta: "¿Cuál es el resultado del siguiente código? <br>let a=5,b=5<br> let c<br> c=a+b<br> console.log(c)",
+            opciones: ["55", "undefined", "10"],
+            respuestaCorrecta: "10"
+        },
+        {
+            tipo: "opciones",
+            pregunta: "Las variables declaradas de este manera no podrá ser modificado su valor",
+            opciones: ["const", "let", "var"],
+            respuestaCorrecta: "const"
+        },
+        {
+            tipo: "opciones",
+            pregunta: "Si quiero guardar el valor numérico de la siguiente variable <br> let dato = \"1234.12sala3\" <br>debo utilizar:",
+            opciones: ["Number", "parseInt", "prompt"],
+            respuestaCorrecta: "parseInt"
+        },
+        {
+            tipo: "opciones",
+            pregunta: "¿Para averiguar el tipo de dato se debe utilizar la herramienta",
+            opciones: ["Number", "console.log(typeof())", "typeof"],
+            respuestaCorrecta: "typeof"
+        },
+        {
+            tipo: "opciones",
+            pregunta: "let a=true;<br> ¿El tipo de dato es :",
+            opciones: ["bool", "int", "Number"],
+            respuestaCorrecta: "bool"
+        },
+        {
+            tipo: "opciones",
+            pregunta: "Para vincular html con js utilizamos la etiqueta:",
+            opciones: ["a", "link", "script"],
+            respuestaCorrecta: "script"
+        },
+        
+        // --- NUEVAS PREGUNTAS MÚLTIPLE OPCIÓN (7) ---
+        {
+            tipo: "opciones",
+            pregunta: "¿Qué ciclo usarías si no sabes cuántas veces se repetirá una acción, pero depende de una condición?",
+            opciones: ["while", "for", "if"],
+            respuestaCorrecta: "while"
+        },
+        {
+            tipo: "opciones",
+            pregunta: "¿Cuál es el operador lógico para 'Y' (AND)?",
+            opciones: ["&&", "||", "!"],
+            respuestaCorrecta: "&&"
+        },
+        {
+            tipo: "opciones",
+            pregunta: "¿Qué operador se usa para comparar el valor y el tipo de dato estrictamente?",
+            opciones: ["==", "===", "="],
+            respuestaCorrecta: "==="
+        },
+        {
+            tipo: "opciones",
+            pregunta: "¿Cuál es la sintaxis correcta para un ciclo `for`?",
+            opciones: ["for (let i = 0; i < 5; i++)", "for i = 1 to 5", "for (i <= 5; i++)"],
+            respuestaCorrecta: "for (let i = 0; i < 5; i++)"
+        },
+        {
+            tipo: "opciones",
+            pregunta: "¿Qué ciclo evalúa la condición al final, asegurando que se ejecute al menos una vez?",
+            opciones: ["for", "while", "do...while"],
+            respuestaCorrecta: "do...while"
+        },
+        {
+            tipo: "opciones",
+            pregunta: "¿Cómo se escribe un condicional `if` para ejecutar código si la variable `x` es igual a 10?",
+            opciones: ["if (x = 10) { }", "if (x == 10) { }", "if x == 10 { }"],
+            respuestaCorrecta: "if (x == 10) { }"
+        },
+        {
+            tipo: "opciones",
+            pregunta: "¿Qué muestra por consola el siguiente código? <br> `let x = 5; x++; console.log(x);`",
+            opciones: ["6", "5", "4"],
+            respuestaCorrecta: "6"
+        },
+        
+        // --- NUEVAS PREGUNTAS DE DESARROLLO DE CÓDIGO (3) ---
+        {
+            tipo: "codigo",
+            pregunta: "Escribe el código para declarar una variable <code>resultado</code> (usando <code>let</code>) y asígnale el valor de multiplicar 5 por 4.",
+            test: function(userCode) {
+                try {
+                    const func = new Function(userCode + "\nreturn typeof resultado !== 'undefined' ? resultado : null;");
+                    return func() === 20;
+                } catch(e) {
+                    return false;
+                }
+            }
+        },
+        {
+            tipo: "codigo",
+            pregunta: "Escribe un condicional <code>if</code> que evalúe si la variable <code>edad</code> es mayor o igual a 18. Si es así, asigna a la variable <code>estado</code> el string <code>'Adulto'</code>. (Asume que <code>edad</code> y <code>estado</code> ya existen).",
+            test: function(userCode) {
+                try {
+                    const funcAdulto = new Function("let edad = 20; let estado = '';\n" + userCode + "\nreturn estado;");
+                    const funcMenor = new Function("let edad = 15; let estado = '';\n" + userCode + "\nreturn estado;");
+                    return userCode.includes('if') && funcAdulto() === 'Adulto' && funcMenor() === '';
+                } catch(e) {
+                    return false;
+                }
+            }
+        },
+        {
+            tipo: "codigo",
+            pregunta: "Escribe un ciclo <code>for</code> con una variable <code>i</code> que vaya desde 0 hasta 4 (inclusive). En cada repetición, suma 1 a una variable llamada <code>total</code>. (Asume que <code>total</code> inicia en 0).",
+            test: function(userCode) {
+                try {
+                    const func = new Function("let total = 0;\n" + userCode + "\nreturn total;");
+                    return userCode.includes('for') && func() === 5;
+                } catch(e) {
+                    return false;
+                }
+            }
+        }
+    ];
+
+    const questionsContainer = document.getElementById("questionsContainer");
+
+    // Generar el HTML para cada pregunta
+    preguntas.forEach((pregunta, index) => {
+        const questionDiv = document.createElement("div");
+        questionDiv.className = "question";
+        
+        let htmlInner = `<h3>Pregunta ${index + 1}</h3><p>${pregunta.pregunta}</p>`;
+        
+        if (pregunta.tipo === "codigo") {
+            // Renderizar un textarea para las preguntas de código
+            htmlInner += `
+                <textarea id="codigo${index}" rows="4" placeholder="Escribe tu código en JavaScript aquí..."></textarea>
+                <br>
+                <div id="feedback${index}" class="feedback-codigo"></div>
+            `;
+        } else {
+            // Renderizar inputs radio para opción múltiple
+            htmlInner += `<form id="form${index}">`;
+            pregunta.opciones.forEach((opcion, i) => {
+                htmlInner += `
+                    <input type="radio" id="opcion${index}_${i}" name="pregunta${index}" value="${opcion}">
+                    <label for="opcion${index}_${i}">${opcion}</label><br>
+                `;
+            });
+            htmlInner += `</form>`;
+        }
+        
+        questionDiv.innerHTML = htmlInner;
+        questionsContainer.appendChild(questionDiv);
+    });
+
+    let resultadofinal = document.getElementById('resultado');
+
+    function Corroborar() {
+        let puntaje = 0;
+
+        for (let i = 0; i < preguntas.length; i++) {
+            const pregunta = preguntas[i];
+
+            if (pregunta.tipo === "codigo") {
+                // Validación para preguntas de código
+                const textarea = document.getElementById(`codigo${i}`);
+                const feedback = document.getElementById(`feedback${i}`);
+                const userCode = textarea.value;
+                textarea.disabled = true; // Deshabilitar después de enviar
+
+                if (pregunta.test(userCode)) {
+                    feedback.textContent = "¡Respuesta Correcta!";
+                    feedback.className = "feedback-codigo correct";
+                    puntaje++;
+                } else {
+                    feedback.textContent = "Incorrecto o error de sintaxis en el código.";
+                    feedback.className = "feedback-codigo incorrect";
+                }
+
+            } else {
+                // Validación para preguntas de opción múltiple
+                const radios = document.getElementsByName(`pregunta${i}`);
+                let respuestaSeleccionada = null;
+                
+                for (let j = 0; j < radios.length; j++) {
+                    if (radios[j].checked) {
+                        respuestaSeleccionada = radios[j].value;
+                    }
+                    radios[j].disabled = true; // Deshabilitar después de enviar
+                }
+
+                if (respuestaSeleccionada === pregunta.respuestaCorrecta) {
+                    radios.forEach(radio => {
+                        if (radio.value === respuestaSeleccionada) {
+                            radio.nextElementSibling.classList.add('correct');
+                        }
+                    });
+                    puntaje++;
+                } else {
+                    radios.forEach(radio => {
+                        if (radio.checked) {
+                            radio.nextElementSibling.classList.add('incorrect');
+                        }
+                    });
+                }
+            }
+        }
+        
+        resultadofinal.innerHTML = "Hola: " + (usuarios[0] || "Invitado") + "<br>Su puntaje total es: " + puntaje + " de " + preguntas.length;
+    }
+</script>
+
+</body>
+</html>

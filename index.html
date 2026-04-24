@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examen Programación</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f2f2f2;
+        }
+
+        #questionsContainer {
+            max-width: 800px;
+            margin: 20px auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .question {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        button {
+            display: block;
+            margin: 20px auto;
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+
+        .correct {
+            color: rgb(248, 248, 248);
+            background: rgb(0, 255, 34);
+            padding: 2px 5px;
+            border-radius: 3px;
+        }
+
+        .incorrect {
+            color: rgba(15, 0, 0, 0.809);
+            background: #fa1010;
+            padding: 2px 5px;
+            border-radius: 3px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 10px;
+            font-family: monospace;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+            resize: vertical;
+        }
+
+        .feedback-codigo {
+            margin-top: 10px;
+            font-weight: bold;
+            display: inline-block;
+        }
+
+        #timer {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background-color: #ff4d4d;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            font-size: 24px;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+
+<div id="timer">20:00</div>
+<div id="questionsContainer"></div>
+<button onclick="Corroborar()" id="btn">Corroborar respuestas</button>
+<h1 id="resultado" style="text-align: center;"></h1>
+
+<script>
+    let usuarios = [];
+    for(let i=0; i<1; i++) {
+        usuarios[i] = prompt("Ingrese apellido del integrante (Examen de 20 min):");
+    }
+
+    // --- VARIABLES DE ESTADO DEL EXAMEN ---
+    let tiempoRestante = 20 * 60; // 20 minutos en segundos
+    let temporizador;
+    let examenTerminado = false;
+
+    // Iniciar temporizador
+    function iniciarTemporizador() {
+        temporizador = setInterval(() => {
+            if (examenTerminado) {
+                clearInterval(temporizador);
+                return;
+            }
+            tiempoRestante--;
+            let minutos = Math.floor(tiempoRestante / 60);
+            let segundos = tiempoRestante % 60;
+            document.getElementById('timer').innerText = 
+                (minutos < 10 ? "0" : "") + minutos + ":" + 
+                (segundos < 10 ? "0" : "") + segundos;
+
+            if (tiempoRestante <= 0) {
+                clearInterval(temporizador);
+                finalizarExamen("Se acabó el tiempo (20 minutos)");
+            }
+        }, 1000);
+    }
+
+    // Sistema Anti-Trampas (Cambio de pantalla o minimizado)
+    setTimeout(() => {
+        window.addEventListener('blur', () => {
+            if (!examenTerminado) {
+                finalizarExamen("Cambio de pantalla detectado (Posible Trampa)");
+            }
+        });
+    }, 2000);
+
+    iniciarTemporizador();
+
+
+    // --- BANCO DE 60 PREGUNTAS ---
+    const bancoPreguntas = [
+        // PREGUNTAS BASE
+        { tipo: "opciones", pregunta: "JavaScript es:", opciones: ["Un lenguaje de programación", "un lenguaje de programación tipado dinámicamente", "un lenguaje pra maquetar paginas web"], respuestaCorrecta: "un lenguaje de programación tipado dinámicamente" },
+        { tipo: "opciones", pregunta: "¿Qué devuelve el siguiente código? <br>console.log(a=5)", opciones: ["int", "5", "Number"], respuestaCorrecta: "5" },
+        { tipo: "opciones", pregunta: "Indica el carácter utilizado para hacer comentario de una línea", opciones: ["/", "/* */", "//"], respuestaCorrecta: "//" },
+        { tipo: "opciones", pregunta: "Convierte a número:", opciones: ["alert", "prompt", "Number"], respuestaCorrecta: "Number" },
+        { tipo: "opciones", pregunta: "¿Cuál es el resultado del siguiente código? <br>let a=5,b=5<br> let c<br> c=a+b<br> console.log(c)", opciones: ["55", "undefined", "10"], respuestaCorrecta: "10" },
+        { tipo: "opciones", pregunta: "Las variables declaradas de esta manera no podrá ser modificado su valor", opciones: ["const", "let", "var"], respuestaCorrecta: "const" },
+        { tipo: "opciones", pregunta: "Si quiero guardar el valor numérico (entero) de la siguiente variable <br> let dato = \"1234.12sala3\" <br>debo utilizar:", opciones: ["Number", "parseInt", "prompt"], respuestaCorrecta: "parseInt" },
+        { tipo: "opciones", pregunta: "¿Para averiguar el tipo de dato se debe utilizar la herramienta", opciones: ["Number", "console.log(typeof())", "typeof"], respuestaCorrecta: "typeof" },
+        { tipo: "opciones", pregunta: "let a=true;<br> ¿El tipo de dato es :", opciones: ["bool", "int", "Number"], respuestaCorrecta: "bool" },
+        { tipo: "opciones", pregunta: "Para vincular html con js utilizamos la etiqueta:", opciones: ["a", "link", "script"], respuestaCorrecta: "script" },
+        
+        // AGREGADAS RECIENTEMENTE (7 MC + 3 CODIGO)
+        { tipo: "opciones", pregunta: "¿Qué ciclo usarías si no sabes cuántas veces se repetirá una acción, pero depende de una condición?", opciones: ["while", "for", "if"], respuestaCorrecta: "while" },
+        { tipo: "opciones", pregunta: "¿Cuál es el operador lógico para 'Y' (AND)?", opciones: ["&&", "||", "!"], respuestaCorrecta: "&&" },
+        { tipo: "opciones", pregunta: "¿Qué operador se usa para comparar el valor y el tipo de dato estrictamente?", opciones: ["==", "===", "="], respuestaCorrecta: "===" },
+        { tipo: "opciones", pregunta: "¿Cuál es la sintaxis correcta para un ciclo `for`?", opciones: ["for (let i = 0; i < 5; i++)", "for i = 1 to 5", "for (i <= 5; i++)"], respuestaCorrecta: "for (let i = 0; i < 5; i++)" },
+        { tipo: "opciones", pregunta: "¿Qué ciclo evalúa la condición al final, asegurando que se ejecute al menos una vez?", opciones: ["for", "while", "do...while"], respuestaCorrecta: "do...while" },
+        { tipo: "opciones", pregunta: "¿Cómo se escribe un condicional `if` para ejecutar código si la variable `x` es igual a 10?", opciones: ["if (x = 10) { }", "if (x == 10) { }", "if x == 10 { }"], respuestaCorrecta: "if (x == 10) { }" },
+        { tipo: "opciones", pregunta: "¿Qué muestra por consola el siguiente código? <br> `let x = 5; x++; console.log(x);`", opciones: ["6", "5", "4"], respuestaCorrecta: "6" },
+        { tipo: "codigo", pregunta: "Escribe el código para declarar una variable <code>resultado</code> (usando <code>let</code>) y asígnale el valor de multiplicar 5 por 4.", test: function(u) { try { const f = new Function(u + "\nreturn typeof resultado !== 'undefined' ? resultado : null;"); return f() === 20; } catch(e) { return false; } } },
+        { tipo: "codigo", pregunta: "Escribe un condicional <code>if</code> que evalúe si la variable <code>edad</code> es mayor o igual a 18. Si es así, asigna a la variable <code>estado</code> el string <code>'Adulto'</code>.", test: function(u) { try { const fa = new Function("let edad = 20; let estado = '';\n" + u + "\nreturn estado;"); const fm = new Function("let edad = 15; let estado = '';\n" + u + "\nreturn estado;"); return u.includes('if') && fa() === 'Adulto' && fm() === ''; } catch(e) { return false; } } },
+        { tipo: "codigo", pregunta: "Escribe un ciclo <code>for</code> con una variable <code>i</code> que vaya desde 0 hasta 4 (inclusive). En cada iteración, suma 1 a la variable <code>total</code> (ya declarada en 0).", test: function(u) { try { const f = new Function("let total = 0;\n" + u + "\nreturn total;"); return u.includes('for') && f() === 5; } catch(e) { return false; } } },
+
+        // NUEVAS PREGUNTAS (40 MÁS PARA LLEGAR A 60)
+        { tipo: "opciones", pregunta: "¿Qué operador representa el 'O' lógico (OR)?", opciones: ["||", "&&", "!"], respuestaCorrecta: "||" },
+        { tipo: "opciones", pregunta: "¿Cuál es el operador de negación lógica (NOT)?", opciones: ["!", "!=", "!=="], respuestaCorrecta: "!" },
+        { tipo: "opciones", pregunta: "¿Cuál es el resultado de la concatenación: `\"Hola\" + \" Mundo\"`?", opciones: ["Hola Mundo", "HolaMundo", "undefined"], respuestaCorrecta: "Hola Mundo" },
+        { tipo: "opciones", pregunta: "¿Qué devuelve la expresión `\"5\" + 5` en JavaScript?", opciones: ["55", "10", "Error"], respuestaCorrecta: "55" },
+        { tipo: "opciones", pregunta: "¿Qué devuelve la expresión `\"5\" - 2` en JavaScript?", opciones: ["3", "52", "NaN"], respuestaCorrecta: "3" },
+        { tipo: "opciones", pregunta: "¿Qué devuelve `typeof undefined`?", opciones: ["\"undefined\"", "\"object\"", "\"null\""], respuestaCorrecta: "\"undefined\"" },
+        { tipo: "opciones", pregunta: "¿Qué operador matemático se usa para obtener el resto de una división?", opciones: ["%", "/", "//"], respuestaCorrecta: "%" },
+        { tipo: "opciones", pregunta: "¿Cuál es el resultado de `10 % 3`?", opciones: ["1", "3", "3.33"], respuestaCorrecta: "1" },
+        { tipo: "opciones", pregunta: "¿Qué operador verifica si dos valores son DIFERENTES (sin importar el tipo de dato)?", opciones: ["!=", "!==", "!"], respuestaCorrecta: "!=" },
+        { tipo: "opciones", pregunta: "¿Qué hace la expresión `x += 5`?", opciones: ["Le suma 5 al valor actual de x", "Asigna 5 a x", "Compara si x es mayor a 5"], respuestaCorrecta: "Le suma 5 al valor actual de x" },
+        { tipo: "opciones", pregunta: "Selecciona el nombre de variable VÁLIDO en JavaScript:", opciones: ["let miVariable1", "let 1variable", "let mi-variable"], respuestaCorrecta: "let miVariable1" },
+        { tipo: "opciones", pregunta: "Selecciona el nombre de variable INVÁLIDO en JavaScript:", opciones: ["let let", "let mi_variable", "let $total"], respuestaCorrecta: "let let" },
+        { tipo: "opciones", pregunta: "¿Qué palabra clave declara una variable cuyo valor SÍ puede cambiar luego?", opciones: ["let", "const", "fixed"], respuestaCorrecta: "let" },
+        { tipo: "opciones", pregunta: "¿Qué palabra clave se usaba tradicionalmente en versiones antiguas de JS para declarar variables (y tiene scope global/función)?", opciones: ["var", "let", "dim"], respuestaCorrecta: "var" },
+        { tipo: "opciones", pregunta: "¿Qué instrucción se usa para salir (romper) anticipadamente de un ciclo `for` o `while`?", opciones: ["break", "stop", "exit"], respuestaCorrecta: "break" },
+        { tipo: "opciones", pregunta: "¿Qué instrucción salta a la siguiente iteración de un ciclo sin ejecutar el código restante de la iteración actual?", opciones: ["continue", "next", "skip"], respuestaCorrecta: "continue" },
+        { tipo: "opciones", pregunta: "¿Qué estructura condicional es ideal cuando una variable puede tomar muchos valores específicos diferentes?", opciones: ["switch", "if múltiple", "while"], respuestaCorrecta: "switch" },
+        { tipo: "opciones", pregunta: "Dentro de un `switch`, ¿qué palabra se usa para ejecutar código si ningún `case` coincide?", opciones: ["default", "else", "finally"], respuestaCorrecta: "default" },
+        { tipo: "opciones", pregunta: "¿Es válido declarar múltiples variables en una sola línea así: `let a = 1, b = 2;`?", opciones: ["Sí", "No", "Solo con var"], respuestaCorrecta: "Sí" },
+        { tipo: "opciones", pregunta: "La función `prompt()` siempre devuelve un dato de tipo:", opciones: ["String", "Number", "Depende de lo que ingrese el usuario"], respuestaCorrecta: "String" },
+        { tipo: "opciones", pregunta: "La función `confirm()` devuelve un dato de tipo:", opciones: ["Boolean", "String", "Number"], respuestaCorrecta: "Boolean" },
+        { tipo: "opciones", pregunta: "La función `alert()` devuelve:", opciones: ["undefined", "true", "String vacía"], respuestaCorrecta: "undefined" },
+        { tipo: "opciones", pregunta: "¿Qué pasa si ejecutas `let x = ;`?", opciones: ["Da un error de sintaxis", "Asigna undefined", "Asigna null"], respuestaCorrecta: "Da un error de sintaxis" },
+        { tipo: "opciones", pregunta: "¿Para qué sirve principalmente `console.log()` durante el desarrollo?", opciones: ["Para imprimir mensajes ocultos en la consola para el programador", "Para mostrar mensajes emergentes al usuario", "Para pedir datos por pantalla"], respuestaCorrecta: "Para imprimir mensajes ocultos en la consola para el programador" },
+        { tipo: "opciones", pregunta: "¿Cómo se hace un comentario de múltiples líneas?", opciones: ["/* comentario */", "// comentario //", "<!-- comentario -->"], respuestaCorrecta: "/* comentario */" },
+        { tipo: "opciones", pregunta: "¿Cuál es el resultado de `true && false`?", opciones: ["false", "true", "undefined"], respuestaCorrecta: "false" },
+        { tipo: "opciones", pregunta: "¿Cuál es el resultado de `true || false`?", opciones: ["true", "false", "undefined"], respuestaCorrecta: "true" },
+        { tipo: "opciones", pregunta: "¿Cuál es el resultado de `!true`?", opciones: ["false", "true", "null"], respuestaCorrecta: "false" },
+        { tipo: "opciones", pregunta: "¿Cuál es el resultado de la expresión lógica: `(5 > 3) && (2 < 4)`?", opciones: ["true", "false", "Error"], respuestaCorrecta: "true" },
+        { tipo: "opciones", pregunta: "¿Cuál es el resultado de la comparación simple: `10 == \"10\"`?", opciones: ["true", "false", "Error"], respuestaCorrecta: "true" },
+        { tipo: "opciones", pregunta: "¿Cuál es el resultado de la comparación estricta: `10 === \"10\"`?", opciones: ["false", "true", "Error"], respuestaCorrecta: "false" },
+        { tipo: "opciones", pregunta: "¿Cómo se estructura un condicional doble (si pasa esto, haz esto, sino, haz lo otro)?", opciones: ["if () { ... } else { ... }", "if () { ... } sino { ... }", "if () { ... } other { ... }"], respuestaCorrecta: "if () { ... } else { ... }" },
+        { tipo: "opciones", pregunta: "¿Es posible poner un `if` dentro de otro `if`?", opciones: ["Sí, se conoce como condicional anidado", "No, da error de sintaxis", "Solo si se usa switch"], respuestaCorrecta: "Sí, se conoce como condicional anidado" },
+        { tipo: "opciones", pregunta: "¿Para qué sirve `else if`?", opciones: ["Para evaluar una nueva condición si la primera fue falsa", "Para repetir el condicional", "Para terminar el script"], respuestaCorrecta: "Para evaluar una nueva condición si la primera fue falsa" },
+        { tipo: "opciones", pregunta: "¿Cómo se asigna intencionalmente un valor 'nulo' o 'vacío' a una variable?", opciones: ["let x = null;", "let x = void;", "let x = empty;"], respuestaCorrecta: "let x = null;" },
+        { tipo: "opciones", pregunta: "¿Qué valor tiene una variable declarada con `let x;` que aún no tiene nada asignado?", opciones: ["undefined", "0", "null"], respuestaCorrecta: "undefined" },
+        
+        // CÓDIGO NUEVO (4 PREGUNTAS)
+        { tipo: "codigo", pregunta: "Declara una variable <code>nombre</code> (con let) y asígnale el string <code>'Juan'</code>.", test: function(u) { try { const f = new Function(u + "\nreturn typeof nombre !== 'undefined' ? nombre : null;"); return f() === 'Juan'; } catch(e) { return false; } } },
+        { tipo: "codigo", pregunta: "Dada la variable <code>edad = 15</code>, escribe la instrucción para sumarle <code>1</code> usando el operador de incremento (++).", test: function(u) { try { const f = new Function("let edad = 15;\n" + u + "\nreturn edad;"); return u.includes('++') && f() === 16; } catch(e) { return false; } } },
+        { tipo: "codigo", pregunta: "Escribe la condición de un <code>while</code> que se repita mientras la variable <code>contador</code> sea menor estricto que 10. (Solo escribe la estructura vacía: <code>while(...) {}</code>)", test: function(u) { try { return u.replace(/\s+/g,'').includes("while(contador<10)"); } catch(e) { return false; } } },
+        { tipo: "codigo", pregunta: "Utilizando `let`, declara una variable `precio` con el valor `100.50`.", test: function(u) { try { const f = new Function(u + "\nreturn typeof precio !== 'undefined' ? precio : null;"); return f() === 100.50; } catch(e) { return false; } } }
+    ];
+
+    // --- LÓGICA DE ALEATORIEDAD ---
+
+    // Función para mezclar un arreglo (Fisher-Yates)
+    function mezclarArreglo(arreglo) {
+        let array = [...arreglo]; // clonamos
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    // Mezclamos todas las 60 preguntas y cortamos las primeras 20
+    const preguntasSeleccionadas = mezclarArreglo(bancoPreguntas).slice(0, 20);
+
+    // Mezclamos las opciones dentro de las de opción múltiple
+    preguntasSeleccionadas.forEach(p => {
+        if (p.tipo === "opciones") {
+            p.opciones = mezclarArreglo(p.opciones);
+        }
+    });
+
+    const questionsContainer = document.getElementById("questionsContainer");
+
+    // Generar el HTML para las 20 preguntas seleccionadas
+    preguntasSeleccionadas.forEach((pregunta, index) => {
+        const questionDiv = document.createElement("div");
+        questionDiv.className = "question";
+        
+        let htmlInner = `<h3>Pregunta ${index + 1}</h3><p>${pregunta.pregunta}</p>`;
+        
+        if (pregunta.tipo === "codigo") {
+            htmlInner += `
+                <textarea id="codigo${index}" rows="4" placeholder="Escribe tu código en JavaScript aquí..."></textarea>
+                <br>
+                <div id="feedback${index}" class="feedback-codigo"></div>
+            `;
+        } else {
+            htmlInner += `<form id="form${index}">`;
+            pregunta.opciones.forEach((opcion, i) => {
+                htmlInner += `
+                    <input type="radio" id="opcion${index}_${i}" name="pregunta${index}" value="${opcion}">
+                    <label for="opcion${index}_${i}">${opcion}</label><br>
+                `;
+            });
+            htmlInner += `</form>`;
+        }
+        
+        questionDiv.innerHTML = htmlInner;
+        questionsContainer.appendChild(questionDiv);
+    });
+
+    let resultadofinal = document.getElementById('resultado');
+
+    // Función que evalúa el DOM para contar puntajes y deshabilitar controles
+    function evaluarRespuestas() {
+        let puntaje = 0;
+
+        for (let i = 0; i < preguntasSeleccionadas.length; i++) {
+            const pregunta = preguntasSeleccionadas[i];
+
+            if (pregunta.tipo === "codigo") {
+                const textarea = document.getElementById(`codigo${i}`);
+                const feedback = document.getElementById(`feedback${i}`);
+                const userCode = textarea.value;
+                textarea.disabled = true;
+
+                if (pregunta.test(userCode)) {
+                    feedback.textContent = "¡Respuesta Correcta!";
+                    feedback.className = "feedback-codigo correct";
+                    puntaje++;
+                } else {
+                    feedback.textContent = "Incorrecto o error de sintaxis en el código.";
+                    feedback.className = "feedback-codigo incorrect";
+                }
+
+            } else {
+                const radios = document.getElementsByName(`pregunta${i}`);
+                let respuestaSeleccionada = null;
+                
+                for (let j = 0; j < radios.length; j++) {
+                    if (radios[j].checked) {
+                        respuestaSeleccionada = radios[j].value;
+                    }
+                    radios[j].disabled = true;
+                }
+
+                if (respuestaSeleccionada === pregunta.respuestaCorrecta) {
+                    radios.forEach(radio => {
+                        if (radio.value === respuestaSeleccionada) {
+                            radio.nextElementSibling.classList.add('correct');
+                        }
+                    });
+                    puntaje++;
+                } else {
+                    radios.forEach(radio => {
+                        if (radio.checked) {
+                            radio.nextElementSibling.classList.add('incorrect');
+                        }
+                        // Opcional: Marcar la correcta para que el alumno la vea
+                        if (radio.value === pregunta.respuestaCorrecta) {
+                            radio.nextElementSibling.style.borderBottom = "2px solid green";
+                        }
+                    });
+                }
+            }
+        }
+        return puntaje;
+    }
+
+    // Función central que cierra el examen y lo envía
+    function finalizarExamen(razon) {
+        if (examenTerminado) return;
+        examenTerminado = true;
+        clearInterval(temporizador);
+        document.getElementById('btn').disabled = true;
+
+        // Calcular puntaje
+        let puntaje = evaluarRespuestas();
+        let alumnoNombre = usuarios[0] || "Invitado";
+        let cantidadTotal = preguntasSeleccionadas.length; // Siempre 20
+
+        // Mostrar resultado en pantalla
+        resultadofinal.innerHTML = "Examen Finalizado. Hola: " + alumnoNombre + 
+            "<br>Su puntaje total es: " + puntaje + " de " + cantidadTotal + 
+            "<br><span style='font-size: 0.6em; color: gray;'>Razón de finalización: " + razon + "</span>";
+
+        resultadofinal.innerHTML += "<br><span style='font-size: 0.8em; color: #007bff;'>Enviando resultados al profesor...</span>";
+
+        // Enviar resultados usando FormSubmit API
+        fetch("https://formsubmit.co/ajax/prof.pereyra.pablo@gmail.com", {
+            method: "POST",
+            headers: { 
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                Alumno: alumnoNombre,
+                Puntaje: puntaje + " de " + cantidadTotal,
+                Razon_Finalizacion: razon,
+                _subject: "Resultado de Examen: " + alumnoNombre + " - " + puntaje + " puntos"
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            resultadofinal.innerHTML += "<br><span style='font-size: 0.8em; color: green;'>¡Resultados enviados con éxito al correo del profesor!</span>";
+        })
+        .catch(error => {
+            resultadofinal.innerHTML += "<br><span style='font-size: 0.8em; color: red;'>Hubo un error enviando los resultados (Avisa al profesor).</span>";
+            console.error(error);
+        });
+    }
+
+    // Botón manual
+    function Corroborar() {
+        finalizarExamen("Entregado voluntariamente");
+    }
+</script>
+
+</body>
+</html>
